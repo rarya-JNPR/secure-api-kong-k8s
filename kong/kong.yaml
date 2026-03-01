@@ -1,0 +1,54 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: user-service
+    url: http://user-service:8000
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 10
+          policy: local
+          limit_by: ip
+      - name: ip-restriction
+        config:
+          allow:
+            - 10.0.0.0/8
+      - name: pre-function
+        config:
+          access:
+            - "local custom = require 'custom'"
+            - "custom.access()"
+    routes:
+      - name: user-login
+        paths:
+          - /login
+        methods:
+          - POST
+      - name: user-health
+        paths:
+          - /health
+        methods:
+          - GET
+      - name: user-verify
+        paths:
+          - /verify
+        methods:
+          - GET
+      - name: user-users
+        paths:
+          - /users
+        methods:
+          - GET
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss
+              claims_to_verify:
+                - exp
+
+consumers:
+  - username: demo-user
+    jwt_secrets:
+      - key: ai-native
+        secret: "{{ env \"JWT_SECRET\" }}"

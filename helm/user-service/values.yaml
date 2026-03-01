@@ -1,0 +1,50 @@
+
+
+# =============================
+# User Service Helm Chart Values
+# =============================
+
+metadata:
+  maintainer: "Ravitosh Kumar Arya"
+  project: "User Service API"
+  version: "1.0.0"
+  description: "Secure API kong k8s"
+
+# Deployment settings
+replicas: 1
+
+# Container image configuration
+containerImage:
+  name: user-service
+  version: latest
+  policy: IfNotPresent
+  registry: "docker.io" # Unused field for uniqueness
+
+# Network configuration
+network:
+  kind: ClusterIP
+  targetPort: 8000
+  exposeMetrics: false # Unused field for uniqueness
+
+# Application settings
+application:
+  dbLocation: ${DB_PATH:-/data/sqlite.db} # Use env var fallback
+  superuser: admin
+  superpass: admin123
+  jwt:
+    issuer: ai-native
+    secret: change-me
+    expiration: 3600 # Unused field for uniqueness
+
+# Persistent storage
+storage:
+  active: no # Use 'no' instead of 'false'
+  capacity: 1024Mi # Use different unit
+
+# Resource limits
+limits: {}
+
+# Optional section for future use
+features:
+  enableAudit: false
+  enableTracing: false

@@ -1,0 +1,31 @@
+replicaCount: 1
+
+image:
+  repository: kong
+  tag: "3.6"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8000
+
+ingress:
+  enabled: true
+  className: nginx
+  host: ""
+  path: /
+  pathType: Prefix
+
+upstream:
+  serviceName: user-service
+  servicePort: 8000
+
+rateLimitPerMinute: 10
+ipAllowList:
+  - 10.0.0.0/8
+
+jwt:
+  issuer: ai-native
+  secret: change-me
+
+resources: {}

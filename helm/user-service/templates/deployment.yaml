@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "user-service.fullname" . }}
+  labels:
+    app: {{ include "user-service.name" . }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "user-service.name" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "user-service.name" . }}
+    spec:
+      containers:
+        - name: user-service
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.networking.appPort }}
+          env:
+            - name: DB_PATH
+              value: {{ .Values.settings.database.path | quote }}
+            - name: USERNAME
+              value: {{ .Values.settings.credentials.username | quote }}
+            - name: PASSWORD
+              value: {{ .Values.settings.credentials.password | quote }}
+            - name: JWT_ISSUER
+              value: {{ .Values.settings.jwtConfig.tokenIssuer | quote }}
+            - name: JWT_SECRET
+              value: {{ .Values.settings.jwtConfig.tokenSecret | quote }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+{{- if eq .Values.volume.persistent "enabled" }}
+          persistentVolumeClaim:
+            claimName: {{ include "user-service.fullname" . }}-data
+{{- else }}
+          emptyDir: {}
+{{- end }}

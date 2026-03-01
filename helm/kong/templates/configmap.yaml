@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kong.fullname" . }}-config
+data:
+  kong.yaml: |-
+    _format_version: "3.0"
+    _transform: true
+
+    services:
+      - name: user-service
+        url: http://{{ .Values.upstream.serviceName }}:{{ .Values.upstream.servicePort }}
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: {{ .Values.rateLimitPerMinute }}
+              policy: local
+              limit_by: ip
+          - name: ip-restriction
+            config:
+              allow:
+{{- range .Values.ipAllowList }}
+                - {{ . | quote }}
+{{- end }}
+          - name: pre-function
+            config:
+              access:
+                - "kong.service.request.set_header('X-Request-Id', kong.request.get_header('X-Request-Id') or kong.request.get_header('X-Correlation-Id') or ('req-' .. (kong.request.get_path() or 'unknown')))"
+                - "kong.response.set_header('X-Trace-Id', kong.request.get_header('X-Request-Id') or kong.request.get_header('X-Correlation-Id') or ('req-' .. (kong.request.get_path() or 'unknown')))"
+        routes:
+          - name: user-login
+            paths:
+              - /login
+            methods:
+              - POST
+            strip_path: false
+          - name: user-health
+            paths:
+              - /health
+            methods:
+              - GET
+            strip_path: false
+          - name: user-verify
+            paths:
+              - /verify
+            methods:
+              - GET
+            strip_path: false
+          - name: user-users
+            paths:
+              - /users
+            methods:
+              - GET
+            strip_path: false
+            plugins:
+              - name: jwt
+                config:
+                  key_claim_name: iss
+                  claims_to_verify:
+                    - exp
+
+    consumers:
+      - username: demo-user
+        jwt_secrets:
+          - key: {{ .Values.jwt.issuer | quote }}
+            secret: {{ .Values.jwt.secret | quote }}
+

@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kong.fullname" . }}
+  labels:
+    app: {{ include "kong.name" . }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "kong.name" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "kong.name" . }}
+    spec:
+      containers:
+        - name: kong
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 8000
+          env:
+            - name: KONG_DATABASE
+              value: "off"
+            - name: KONG_DECLARATIVE_CONFIG
+              value: /kong/kong.yaml
+            - name: KONG_PLUGINS
+              value: "bundled"
+            - name: KONG_LUA_PACKAGE_PATH
+              value: "/kong/plugins/?.lua;;"
+            - name: KONG_ADMIN_LISTEN
+              value: "off"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "kong.fullname" . }}-secret
+                  key: JWT_SECRET
+          volumeMounts:
+            - name: kong-config
+              mountPath: /kong
+      volumes:
+        - name: kong-config
+          configMap:
+            name: {{ include "kong.fullname" . }}-config

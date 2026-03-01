@@ -1,0 +1,8 @@
+
+apiVersion: v2
+type: application
+name: user-service
+summary: "Microservice for user management"
+version: 1.0.0
+appVersion: "1.0.0"
+maintainer: "Ravitosh Kumar Arya"
